@@ -52,8 +52,14 @@ func resourcePuzzleBoxCreate(ctx context.Context, d *schema.ResourceData, m inte
 	d.Set("solved", solved)
 	d.Set("message", message)
 
+	// Clear the previous reward on an unsolved update.
+	if err := d.Set("secret_output", ""); err != nil {
+		return diag.FromErr(err)
+	}
 	if solved {
-		d.Set("secret_output", "flag{xor_puzzl3_s0lv3d}")
+		if err := d.Set("secret_output", "flag{xor_puzzl3_s0lv3d}"); err != nil {
+			return diag.FromErr(err)
+		}
 		diags = append(diags, diag.Diagnostic{
 			Severity: diag.Warning,
 			Summary:  "Puzzle Solved!",

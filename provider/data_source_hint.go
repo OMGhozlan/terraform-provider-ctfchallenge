@@ -32,7 +32,7 @@ func dataSourceHint() *schema.Resource {
 			"cost": {
 				Type:        schema.TypeInt,
 				Computed:    true,
-				Description: "Point penalty for requesting this hint",
+				Description: "Advisory classic point cost; no deduction is enforced",
 			},
 		},
 	}
@@ -43,6 +43,9 @@ func dataSourceHintRead(ctx context.Context, d *schema.ResourceData, m interface
 
 	challengeID := d.Get("challenge_id").(string)
 	level := d.Get("level").(int)
+	if level < 0 || level > 2 {
+		return diag.Errorf("hint level must be between 0 and 2")
+	}
 
 	if _, exists := challenges.Challenges[challengeID]; !exists {
 		return diag.Errorf("Unknown challenge: %s", challengeID)
@@ -57,7 +60,7 @@ func dataSourceHintRead(ctx context.Context, d *schema.ResourceData, m interface
 
 	diags = append(diags, diag.Diagnostic{
 		Severity: diag.Warning,
-		Summary:  fmt.Sprintf("Hint requested (-%d points)", cost),
+		Summary:  fmt.Sprintf("Legacy hint requested (nominal cost: %d points)", cost),
 		Detail:   fmt.Sprintf("Hint level %d for challenge '%s'", level, challengeID),
 	})
 

@@ -1,57 +1,26 @@
 ---
 page_title: "ctfchallenge_hint Data Source - ctfchallenge"
-subcategory: ""
+subcategory: "Legacy"
 description: |-
-  Retrieves hints for challenges at the cost of points.
+  Read a classic hint with an advisory point cost.
 ---
 
 # ctfchallenge_hint (Data Source)
 
-The `hint` data source provides hints for challenges. Each hint level costs points (10, 20, or 30 points depending on the level).
+> **Legacy v1 interface.** Retained for compatibility. This interface is not part of Atlas grading; use the Atlas resources and `ctf grade` for the new curriculum.
+
+Legacy hint levels range from 0 to 2. The `cost` is nominal (10, 20 or 30 points); no score is deducted or persisted. Atlas hints are free and accessed using `ctf hint <mission-id> [1|2]`.
 
 ## Example Usage
 
 ```terraform
-# Get the first hint (level 0)
-data "ctfchallenge_hint" "basic_hint" {
+data "ctfchallenge_hint" "example" {
   challenge_id = "terraform_basics"
   level        = 0
 }
 
-output "hint_text" {
-  value = data.ctfchallenge_hint.basic_hint.hint
-}
-
-output "hint_cost" {
-  value = data.ctfchallenge_hint.basic_hint.cost
-}
-```
-
-## Example with Multiple Hint Levels
-
-```terraform
-# Progressive hints
-data "ctfchallenge_hint" "hint_level_0" {
-  challenge_id = "expression_expert"
-  level        = 0
-}
-
-data "ctfchallenge_hint" "hint_level_1" {
-  challenge_id = "expression_expert"
-  level        = 1
-}
-
-data "ctfchallenge_hint" "hint_level_2" {
-  challenge_id = "expression_expert"
-  level        = 2
-}
-
-output "all_hints" {
-  value = {
-    hint_1 = data.ctfchallenge_hint.hint_level_0.hint
-    hint_2 = data.ctfchallenge_hint.hint_level_1.hint
-    hint_3 = data.ctfchallenge_hint.hint_level_2.hint
-  }
+output "hint" {
+  value = data.ctfchallenge_hint.example.hint
 }
 ```
 
@@ -59,28 +28,14 @@ output "all_hints" {
 
 ### Required
 
-- `challenge_id` (String) The ID of the challenge to get a hint for.
+- `challenge_id` (String) Classic challenge ID.
 
 ### Optional
 
-- `level` (Number) The hint level (0-2). Higher levels provide more detailed hints but cost more points. Defaults to `0`.
+- `level` (Number) Integer 0–2; defaults to 0. Other levels cause a read error.
 
 ### Read-Only
 
-- `id` (String) The unique identifier for this hint.
-- `hint` (String) The hint text.
-- `cost` (Number) The point penalty for requesting this hint.
-
-## Hint Levels
-
-- **Level 0** (10 points): General direction or concept
-- **Level 1** (20 points): More specific guidance
-- **Level 2** (30 points): Near-complete solution
-
-## Example Hint Progression
-
-For the "Expression Expert" challenge:
-
-- **Level 0**: "Look at Terraform's hash and encoding functions"
-- **Level 1**: "Combine sha256() and base64encode() functions"
-- **Level 2**: "Concatenate the strings: 'terraform' + 'expressions' + 'rock', hash with sha256, then base64encode"
+- `id` (String) Hint identifier.
+- `hint` (String) Hint text.
+- `cost` (Number) Advisory legacy cost, not a deduction.

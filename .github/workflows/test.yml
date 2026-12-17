@@ -1,10 +1,14 @@
 name: Tests
 
 on:
+  workflow_call:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -13,12 +17,12 @@ jobs:
     timeout-minutes: 15
     strategy:
       matrix:
-        go-version: ['1.21', '1.22']
+        go-version: ['1.21', '1.27.5']
     
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: ${{ matrix.go-version }}
       
@@ -33,3 +37,66 @@ jobs:
       
       - name: Go Build
         run: go build -v .
+  atlas-integration:
+    name: Atlas end-to-end (Terraform ${{ matrix.terraform-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        terraform-version: ['1.7.5', '1.14.0', '1.15.6', '1.17.1']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.27.5'
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: ${{ matrix.terraform-version }}
+          terraform_wrapper: false
+      - name: Run all missions against real Terraform
+        run: bash scripts/test-lab.sh
+      - name: Validate Registry documentation examples
+        if: matrix.terraform-version == '1.17.1'
+        run: bash scripts/test-docs.sh
+
+  release-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check documentation and release version
+        run: |
+          python3 scripts/release.py check
+          python3 -m unittest discover -s scripts -p 'test_release.py' -v
+          python3 scripts/release.py package
+      - uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
+        with:
+          distribution: goreleaser
+          version: 'v2.20.6'
+          args: check
+  windows-smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.27.5'
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: '1.17.1'
+          terraform_wrapper: false
+      - name: Build and grade first mission on Windows
+        shell: pwsh
+        run: |
+          go build -o terraform-provider-ctfchallenge.exe .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item -Recurse lab/instructor/checkpoints/01 workshop
+          Set-Location workshop
+          ..\terraform-provider-ctfchallenge.exe ctf init
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          terraform apply -auto-approve -input=false
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ..\terraform-provider-ctfchallenge.exe ctf grade 01
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          terraform destroy -auto-approve -input=false
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

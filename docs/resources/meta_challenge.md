@@ -1,86 +1,29 @@
+---
 page_title: "ctfchallenge_meta_challenge Resource - ctfchallenge"
-subcategory: ""
+subcategory: "Legacy"
 description: |-
-  Specialized resource for meta-argument focused challenges.
+  Classic self-reported meta-argument challenge.
 ---
 
 # ctfchallenge_meta_challenge (Resource)
 
-The `meta_challenge` resource is specifically designed for challenges focused on Terraform's meta-arguments like count, for_each, depends_on, and lifecycle.
+> **Legacy v1 interface.** Retained for compatibility. This interface is not part of Atlas grading; use the Atlas resources and `ctf grade` for the new curriculum.
+
+Checks only the presence of specific submitted configuration keys. It does not inspect Terraform meta-arguments or the dependency graph. Use Atlas Missions 05–10 and 14 for real meta-argument exercises.
 
 ## Example Usage
 
-### Count Challenge
-
 ```terraform
-resource "ctfchallenge_puzzle_box" "counted" {
-  count = 3
-
-  inputs = {
-    index = count.index
-    name  = "item-${count.index}"
-  }
-}
-
-resource "ctfchallenge_meta_challenge" "count_demo" {
-  challenge_type = "count"
-  
-  configuration = {
-    count_value    = "3"
-    resource_ids   = join(",", ctfchallenge_puzzle_box.counted[*].id)
-    uses_count_index = "true"
-  }
-}
-```
-
-### For_each Challenge
-
-```terraform
-locals {
-  items = toset(["alpha", "beta", "gamma"])
-}
-
-resource "ctfchallenge_puzzle_box" "foreach_items" {
-  for_each = local.items
-  
-  inputs = {
-    key = each.key
-  }
-}
-
-resource "ctfchallenge_meta_challenge" "foreach_demo" {
+resource "ctfchallenge_meta_challenge" "example" {
   challenge_type = "for_each"
-  
   configuration = {
     foreach_type = "set"
-    items        = join(",", local.items)
-    uses_each    = "true"
-  }
-}
-```
-
-### Lifecycle Challenge
-
-```terraform
-resource "ctfchallenge_puzzle_box" "lifecycle_demo" {
-  inputs = {
-    value = "important"
-  }
-  
-  lifecycle {
-    create_before_destroy = true
-    ignore_changes       = [inputs]
+    difficulties = "beginner,intermediate,advanced"
   }
 }
 
-resource "ctfchallenge_meta_challenge" "lifecycle_demo" {
-  challenge_type = "lifecycle"
-  
-  configuration = {
-    uses_create_before_destroy = "true"
-    ignore_changes            = "inputs"
-    lifecycle_rules_count     = "2"
-  }
+output "success" {
+  value = ctfchallenge_meta_challenge.example.success
 }
 ```
 
@@ -88,67 +31,16 @@ resource "ctfchallenge_meta_challenge" "lifecycle_demo" {
 
 ### Required
 
-- `challenge_type` (String) Type of meta-argument challenge. Valid values: `count`, `for_each`, `depends_on`, `lifecycle`.
-- `configuration` (Map of String) Your challenge solution configuration. Required keys depend on challenge_type.
+- `challenge_type` (String) `count`, `for_each`, `depends_on`, or `lifecycle`. Changing it forces replacement; unknown types yield `success = false`.
+- `configuration` (Map of String) Self-reported proof. Required keys by type: `count_value` and `resource_ids`; `foreach_type` and `difficulties`; `dependency_chain_length` and `resource_chain`; `uses_create_before_destroy` and `ignore_changes`, respectively. Key values are not behaviorally validated.
 
 ### Optional
 
-- `metadata` (List of Object) Additional metadata about your solution.
-  - `meta_arguments_used` (List of String) List of meta-arguments used.
-  - `resource_count` (Number) Number of resources created.
-  - `complexity_score` (Number) Self-assessed complexity (1-10).
-  - `notes` (String) Notes about your implementation.
-- `hints_used` (Number) Number of hints used for this challenge. Defaults to 0.
+- `hints_used` (Number) Defaults to 0. Informational, no scoring enforcement.
+- `metadata` (Block List, at most one) Optional self-reported `meta_arguments_used` (List of String), `resource_count` (Number), `complexity_score` (Number), `notes` (String).
 
 ### Read-Only
 
-- `id` (String) The unique identifier for this challenge attempt.
-- `validation_result` (String) Result of the meta-argument validation.
-- `success` (Boolean) Whether the challenge was completed successfully.
-
-## Configuration Requirements by Type
-
-### count
-
-```hcl
-configuration = {
-  count_value       = "3"                    # Number of resources
-  resource_ids      = "id1,id2,id3"         # Created resource IDs
-  uses_count_index  = "true"                # Uses count.index
-}
-```
-
-### for_each
-
-```hcl
-configuration = {
-  foreach_type  = "set"  # or "map"
-  items         = "a,b,c"
-  uses_each     = "true"
-}
-```
-
-### depends_on
-
-```hcl
-configuration = {
-  dependency_chain_length = "3"
-  resource_chain         = "first,second,third"
-  uses_depends_on        = "true"
-}
-```
-
-### lifecycle
-
-```hcl
-configuration = {
-  uses_create_before_destroy = "true"
-  ignore_changes            = "attribute_name"
-  lifecycle_rules_count     = "2"
-}
-```
-
-## See Also
-
-- [Meta-Argument Challenges Guide](../guides/meta-arguments.md)
-- [Flag Validator Resource](flag_validator.md)
+- `id` (String) Attempt identifier.
+- `validation_result` (String) Result message; check `success` for the boolean outcome.
+- `success` (Boolean) Whether the key-presence check passed.

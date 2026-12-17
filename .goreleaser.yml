@@ -1,4 +1,5 @@
 version: 2
+project_name: terraform-provider-ctfchallenge
 
 before:
   hooks:
@@ -10,59 +11,45 @@ builds:
     mod_timestamp: '{{ .CommitTimestamp }}'
     flags:
       - -trimpath
+    # Version is embedded from internal/version/VERSION; CI rejects a mismatched tag.
     ldflags:
-      - '-s -w -X main.version={{.Version}}'
-    goos:
-      - linux
-      - windows
-      - darwin
-      - freebsd
-    goarch:
-      - amd64
-      - '386'
-      - arm
-      - arm64
+      - '-s -w'
+    goos: [linux, windows, darwin, freebsd]
+    goarch: [amd64, '386', arm, arm64, s390x]
+    goarm: ['6']
     ignore:
-      - goos: darwin
-        goarch: '386'
-      - goos: windows
-        goarch: arm64
-      - goos: freebsd
-        goarch: '386'
-      - goos: freebsd
-        goarch: arm
+      - {goos: darwin, goarch: '386'}
+      - {goos: darwin, goarch: arm}
+      - {goos: darwin, goarch: s390x}
+      - {goos: windows, goarch: arm}
+      - {goos: windows, goarch: s390x}
+      - {goos: freebsd, goarch: arm}
+      - {goos: freebsd, goarch: s390x}
     binary: '{{ .ProjectName }}_v{{ .Version }}'
 
 archives:
-  - format: zip
+  - formats: [zip]
     name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+    files: [none*]
 
 checksum:
   name_template: '{{ .ProjectName }}_{{ .Version }}_SHA256SUMS'
   algorithm: sha256
   extra_files:
-    - glob: ./terraform-registry-manifest.json
+    - glob: terraform-registry-manifest.json
       name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
+    - glob: 'release-assets/atlas-workshop_*.zip'
 
 signs:
   - artifacts: checksum
-    args:
-      - "--batch"
-      - "--local-user"
-      - "{{ .Env.GPG_FINGERPRINT }}"
-      - "--output"
-      - "${signature}"
-      - "--detach-sign"
-      - "${artifact}"
+    args: ['--batch', '--local-user', '{{ .Env.GPG_FINGERPRINT }}', '--output', '${signature}', '--detach-sign', '${artifact}']
 
 release:
+  draft: true
   extra_files:
-    - glob: ./terraform-registry-manifest.json
+    - glob: terraform-registry-manifest.json
       name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
+    - glob: 'release-assets/atlas-workshop_*.zip'
 
 changelog:
   sort: asc
-  filters:
-    exclude:
-      - '^docs:'
-      - '^test:'

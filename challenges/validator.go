@@ -502,7 +502,7 @@ func GetHint(challengeID string, level int) string {
 	}
 
 	if challengeHints, exists := hints[challengeID]; exists {
-		if level < len(challengeHints) {
+		if level >= 0 && level < len(challengeHints) {
 			return challengeHints[level]
 		}
 		return "No more hints available for this challenge"

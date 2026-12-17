@@ -28,3 +28,13 @@ vendor/
 # OS
 .DS_Store
 Thumbs.db
+# CTF local learning workspace
+.ctf-mirror/
+.ctf-progress.json
+.ctf-progress-*
+*.tfplan
+workshop/
+
+# Generated release inputs
+release-assets/
+__pycache__/

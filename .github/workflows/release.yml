@@ -2,39 +2,80 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*'
+    tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  tests:
+    uses: ./.github/workflows/test.yml
   goreleaser:
+    needs: tests
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      
-      - name: Set up Go
-        uses: actions/setup-go@v5
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: 'go.mod'
-      
+          go-version: '1.27.5'
+      - name: Check version, tag and immutable release
+        run: |
+          python3 scripts/release.py check --tag "$GITHUB_REF_NAME"
+          git merge-base --is-ancestor HEAD origin/main
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          jq -e -s --arg tag "$GITHUB_REF_NAME" 'map(.[]) | all(.tag_name != $tag or .draft == true)' "$RUNNER_TEMP/releases.json"
+      - name: Package learner starter (no solutions)
+        run: python3 scripts/release.py package
       - name: Import GPG key
         id: import_gpg
-        uses: crazy-max/ghaction-import-gpg@v6
+        uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.PASSPHRASE }}
-      
-      - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@v6
+      - name: Build and upload signed draft
+        uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # v7.2.3
         with:
           distribution: goreleaser
-          version: '~> v2'
+          version: 'v2.20.6'
           args: release --clean
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
+      - name: Verify uploaded release assets
+        run: |
+          gh release download "$GITHUB_REF_NAME" --dir "$RUNNER_TEMP/release-check" --pattern '*'
+          python3 scripts/release.py verify "$RUNNER_TEMP/release-check"
+          sums="$RUNNER_TEMP/release-check/terraform-provider-ctfchallenge_${GITHUB_REF_NAME#v}_SHA256SUMS"
+          gpg --batch --verify "$sums.sig" "$sums"
+          # Execute the actual Linux release binary before publishing.
+          unzip -q "$RUNNER_TEMP/release-check/terraform-provider-ctfchallenge_${GITHUB_REF_NAME#v}_linux_amd64.zip" -d "$RUNNER_TEMP/release-binary"
+          test "$("$RUNNER_TEMP/release-binary/terraform-provider-ctfchallenge_${GITHUB_REF_NAME}" ctf version)" = "${GITHUB_REF_NAME#v}"
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: '1.17.1'
+          terraform_wrapper: false
+      - name: Smoke test the actual learner kit and release binary
+        run: |
+          work="$RUNNER_TEMP/release-workshop"
+          unzip -q "$RUNNER_TEMP/release-check/atlas-workshop_${GITHUB_REF_NAME#v}.zip" -d "$work"
+          cp lab/instructor/checkpoints/01/main.tf lab/instructor/checkpoints/01/outputs.tf "$work/"
+          binary="$RUNNER_TEMP/release-binary/terraform-provider-ctfchallenge_${GITHUB_REF_NAME}"
+          cd "$work"
+          "$binary" ctf init
+          terraform validate -no-color
+          terraform apply -auto-approve -input=false -no-color
+          "$binary" ctf grade 01
+          terraform destroy -auto-approve -input=false -no-color
+      - name: Publish verified release
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --verify-tag
