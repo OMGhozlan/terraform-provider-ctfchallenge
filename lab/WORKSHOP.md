@@ -4,7 +4,7 @@ Welcome to the 18-mission Terraform CTF. Build a local simulated application pla
 
 ## 1. Download matching files
 
-From the [v2.0.0 release](https://github.com/omghozlan/terraform-provider-ctfchallenge/releases/tag/v2.0.0), download `atlas-workshop_2.0.0.zip` and the provider ZIP for your OS and CPU. Verify the signed checksums as described in the [release guide](https://github.com/omghozlan/terraform-provider-ctfchallenge/blob/v2.0.0/RELEASING.md). If the release is not published yet, use the source-build instructions in the repository README.
+From the [v2.0.1 release](https://github.com/omghozlan/terraform-provider-ctfchallenge/releases/tag/v2.0.1), download `atlas-workshop_2.0.1.zip` and the provider ZIP for your OS and CPU. Verify the signed checksums as described in the [release guide](https://github.com/omghozlan/terraform-provider-ctfchallenge/blob/v2.0.1/RELEASING.md). If the release is not published yet, use the source-build instructions in the repository README.
 
 Extract the workshop ZIP into a new `workshop` directory. Extract the provider executable into its parent directory; rename it `terraform-provider-ctfchallenge` (or `terraform-provider-ctfchallenge.exe` on Windows). Keep `versions.tf` pinned to the companion's release:
 
@@ -14,7 +14,7 @@ terraform {
   required_providers {
     ctfchallenge = {
       source  = "omghozlan/ctfchallenge"
-      version = "= 2.0.0"
+      version = "= 2.0.1"
     }
   }
 }
