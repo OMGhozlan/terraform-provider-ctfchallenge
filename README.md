@@ -65,7 +65,7 @@ You will need [Terraform 1.7+](https://developer.hashicorp.com/terraform/install
 
 #### Option A — Prebuilt release (recommended for players)
 
-Once the matching release is published, download `atlas-workshop_2.0.0.zip` and the provider ZIP for your OS and architecture from [GitHub Releases](https://github.com/omghozlan/terraform-provider-ctfchallenge/releases). Verify the signed checksums using the [release guide](RELEASING.md). Extract the learner kit into `workshop/`, extract the executable into its parent, and rename it `terraform-provider-ctfchallenge` (or `terraform-provider-ctfchallenge.exe` on Windows). On Unix, ensure it is executable (`chmod +x terraform-provider-ctfchallenge`). From `workshop/`, run the matching executable with `ctf version`, `ctf init`, `ctf list`, and `ctf info 01` as shown below. No source build or cloud account is required.
+Once the matching release is published, download `atlas-workshop_2.0.0.zip` and the provider ZIP for your OS and architecture from [GitHub Releases](https://github.com/omghozlan/terraform-provider-ctfchallenge/releases). Verify the signed checksums before extracting. Extract the learner kit into `workshop/`, extract the executable into its parent, and rename it `terraform-provider-ctfchallenge` (or `terraform-provider-ctfchallenge.exe` on Windows). On Unix, ensure it is executable (`chmod +x terraform-provider-ctfchallenge`). From `workshop/`, run the matching executable with `ctf version`, `ctf init`, `ctf list`, and `ctf info 01` as shown below. No source build or cloud account is required.
 
 #### Option B — Build from source
 
@@ -214,9 +214,7 @@ Stay in the **same workshop directory** throughout the CTF. Each mission extends
 - **[Learner Mission Book](lab/MISSIONS.md)** — All 18 missions, without solutions.
 - **[Terraform Language Coverage](docs/guides/language-coverage.md)** — Language constructs, official references, and optional exercises.
 - **[Instructor Checkpoints](lab/instructor/README.md)** — Cumulative reference solutions and test instructions (spoilers!).
-- **[Architecture](ARCHITECTURE.md)** — Provider, assessment engine, and design decisions.
-- **[Releasing](RELEASING.md)** — Version management, signed releases, Registry publishing and upgrades.
-- **[Changelog](CHANGELOG.md)** — Version history.
+- Architecture and provider design are described in the repository source and mission documentation.
 
 ## 🎯 How It Works
 
@@ -302,8 +300,6 @@ terraform-provider-ctfchallenge/
 ├── scripts/                  # End-to-end testing
 ├── .github/workflows/         # CI and release automation
 ├── main.go                   # Provider and CTF CLI entry point
-├── RELEASING.md              # Maintainer release runbook
-├── CHANGELOG.md
 ├── go.mod
 └── README.md
 ```
@@ -338,11 +334,11 @@ Run the complete workshop with the instructor reference solutions (requires Bash
 bash scripts/test-lab.sh
 ```
 
-The test starts in an isolated temporary workspace, progresses through all 18 missions, verifies state transitions, checks the final 4,675-point score, and destroys the remaining simulated infrastructure. The [CI matrix](.github/workflows/test.yml) covers Terraform 1.7.5, 1.14.0, 1.15.6 and 1.17.1, plus a Windows smoke test, Registry example validation and release-asset checks; see [verification status](VERIFICATION.md) for execution results and limitations.
+The test starts in an isolated temporary workspace, progresses through all 18 missions, verifies state transitions, checks the final 4,675-point score, and destroys the remaining simulated infrastructure. The [CI matrix](.github/workflows/test.yml) covers Terraform 1.7.5, 1.14.0, 1.15.6 and 1.17.1, plus a Windows smoke test, Registry example validation and release-asset checks.
 
 ### Publishing a release
 
-Maintain the version using `python3 scripts/release.py check` (or `bump X.Y.Z` for a subsequent release). Commit the changes, merge to `main`, then push the matching `vX.Y.Z` tag. GitHub Actions runs the tests before packaging and verifying a signed draft release; only verified drafts are published. See [RELEASING.md](RELEASING.md) for exact commands, signing and Registry checks.
+Maintain the version using `python3 scripts/release.py check` (or `bump X.Y.Z` for a subsequent release). Commit the changes, merge to `main`, then push the matching `vX.Y.Z` tag. GitHub Actions runs the tests before packaging and verifying a signed draft release; only verified drafts are published.
 
 ## 📖 Tips for Players
 
