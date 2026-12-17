@@ -17,7 +17,7 @@ terraform {
   required_providers {
     ctfchallenge = {
       source  = "omghozlan/ctfchallenge"
-      version = "= 2.0.1"
+      version = "= 2.0.2"
     }
   }
 }
@@ -39,4 +39,4 @@ The original `flag_validator`, `meta_challenge`, `validated_resource`, `puzzle_b
 
 Run the matching provider executable with `ctf version`, `ctf list`, `ctf info 01`, `ctf hint 01 1` and `ctf grade 01`. Missions 01–15 are graded after apply; 16–18 are graded before apply. Use `ctf progress` to see local points. All missions use synthetic data, with no remote scoring.
 
-See the [versioned learner instructions](https://github.com/omghozlan/terraform-provider-ctfchallenge/blob/v2.0.1/lab/MISSIONS.md) and the [repository README](https://github.com/omghozlan/terraform-provider-ctfchallenge/blob/v2.0.1/README.md) for the complete workflow.
+See the [versioned learner instructions](https://github.com/omghozlan/terraform-provider-ctfchallenge/blob/v2.0.2/lab/MISSIONS.md) and the [repository README](https://github.com/omghozlan/terraform-provider-ctfchallenge/blob/v2.0.2/README.md) for the complete workflow.

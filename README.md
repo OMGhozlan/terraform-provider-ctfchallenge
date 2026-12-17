@@ -65,7 +65,7 @@ You will need [Terraform 1.7+](https://developer.hashicorp.com/terraform/install
 
 #### Option A — Prebuilt release (recommended for players)
 
-Once the matching release is published, download `atlas-workshop_2.0.1.zip` and the provider ZIP for your OS and architecture from [GitHub Releases](https://github.com/omghozlan/terraform-provider-ctfchallenge/releases). Verify the signed checksums before extracting. Extract the learner kit into `workshop/`, extract the executable into its parent, and rename it `terraform-provider-ctfchallenge` (or `terraform-provider-ctfchallenge.exe` on Windows). On Unix, ensure it is executable (`chmod +x terraform-provider-ctfchallenge`). From `workshop/`, run the matching executable with `ctf version`, `ctf init`, `ctf list`, and `ctf info 01` as shown below. No source build or cloud account is required.
+Once the matching release is published, download `atlas-workshop_2.0.2.zip` and the provider ZIP for your OS and architecture from [GitHub Releases](https://github.com/omghozlan/terraform-provider-ctfchallenge/releases). Verify the signed checksums before extracting. Extract the learner kit into `workshop/`, extract the executable into its parent, and rename it `terraform-provider-ctfchallenge` (or `terraform-provider-ctfchallenge.exe` on Windows). On Unix, ensure it is executable (`chmod +x terraform-provider-ctfchallenge`). From `workshop/`, run the matching executable with `ctf version`, `ctf init`, `ctf list`, and `ctf info 01` as shown below. No source build or cloud account is required.
 
 #### Option B — Build from source
 
@@ -105,7 +105,7 @@ Set-Location workshop
 
 The `ctf init` command automatically installs the provider into a workshop-local filesystem mirror and runs `terraform init`. No changes to your global Terraform configuration are needed. Build once with Go dependencies available, and the workshop can run offline. Learners can also use a prebuilt executable and the starter files.
 
-The starter pins the Atlas build to `omghozlan/ctfchallenge` version `2.0.1`; `ctf version` reports the embedded release version. The local setup does not require a published Registry package. Alternatively, after publication, use normal `terraform init` with the same pinned version and the separately downloaded matching companion executable. Continue using the same installation method throughout the workshop. Terraform Registry installs the provider, not a global CTF CLI.
+The starter pins the Atlas build to `omghozlan/ctfchallenge` version `2.0.2`; `ctf version` reports the embedded release version. The local setup does not require a published Registry package. Alternatively, after publication, use normal `terraform init` with the same pinned version and the separately downloaded matching companion executable. Continue using the same installation method throughout the workshop. Terraform Registry installs the provider, not a global CTF CLI.
 
 ### Your First Challenge — Boot the Atlas Platform
 
@@ -118,7 +118,7 @@ terraform {
   required_providers {
     ctfchallenge = {
       source  = "omghozlan/ctfchallenge"
-      version = "= 2.0.1"
+      version = "= 2.0.2"
     }
   }
 }
@@ -338,7 +338,7 @@ The test starts in an isolated temporary workspace, progresses through all 18 mi
 
 ### Publishing a release
 
-Maintain the version using `python3 scripts/release.py check` (or `bump X.Y.Z` for a subsequent release). Commit the changes, merge to `main`, then push the matching `vX.Y.Z` tag. GitHub Actions runs the tests before packaging and verifying a signed draft release; only verified drafts are published.
+Maintain the version using `python3 scripts/release.py check` (or `bump X.Y.Z` for a subsequent release). Commit the changes, merge to `main`, then push a new, unused `vX.Y.Z` tag. **Do not manually publish a GitHub release before CI finishes.** The release workflow checks for existing releases first, runs the tests before packaging and verifying a signed draft, and publishes only after the release smoke test. Unpublished drafts can be retried; already-published complete releases are audited without modification. Incomplete published releases require a new patch version. See [Releasing Atlas](RELEASING.md) for the full procedure and recovery guidance.
 
 ## 📖 Tips for Players
 
